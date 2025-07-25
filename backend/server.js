@@ -12,21 +12,29 @@ async function initDB() {
   try {
     await sql`CREATE TABLE IF NOT EXISTS transactions(
       id SERIAL PRIMARY KEY,
-      amount DECIMAL NOT NULL,
-      type VARCHAR(50) NOT NULL,
+      user_id VARCHAR(255) NOT NULL,
+      title VARCHAR(255) NOT NULL,
+      amount DECIMAL(10, 2) NOT NULL,
+      category VARCHAR(255) NOT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )`;
-  } catch (error) {}
+
+    console.log("Database initialized successfully");
+  } catch (error) {
+    console.error("Error initializing database:", error);
+    process.exit(1); //status code 1 indicates an error
+  }
 }
 
-connectDB(process.env.Database_URL);
+//connectDB(process.env.Database_URL);
 
 app.get("/", (req, res) => {
   res.send("Hello, sunil its working !");
 });
 
-console.log("my port :", process.env.PORT);
-
-app.listen(PORT, () => {
-  console.log("Server is running on port ", PORT);
+//console.log("my port :", process.env.PORT);
+initDB().then(() => {
+  app.listen(PORT, () => {
+    console.log("Server is up and running on PORT:", PORT);
+  });
 });
