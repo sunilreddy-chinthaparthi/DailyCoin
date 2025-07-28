@@ -31,18 +31,20 @@ app.get("/api/transactions/:userId", async (req, res) => {
 app.delete("/api/transactions/:id", async (req, res) => {
   try {
     const { id } = req.params;
+    if (isNaN(parseInt(id))) {
+      return res.status(400).json({ error: "Invalid transaction ID" });
+    }
+
     const result = await sql`
       DELETE FROM transactions WHERE id = ${id} RETURNING *
     `;
     if (result.length === 0) {
       return res.status(404).json({ error: "Transaction not found" });
     }
-    res
-      .status(200)
-      .json({
-        message: "Transaction deleted successfully",
-        transaction: result[0],
-      });
+    res.status(200).json({
+      message: "Transaction deleted successfully",
+      transaction: result[0],
+    });
   } catch (error) {
     console.error("Error deleting transaction:", error);
     res.status(500).json({ error: "Internal server error" });
@@ -66,6 +68,33 @@ app.post("/api/transactions", async (req, res) => {
   } catch (error) {
     console.error("Error processing transaction:", error);
     return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+app.get("/api/transactions/summary/:userId", async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const balanceResult = await sql`
+        SELECT COALESCE(SUM(amount), 0) as balance FROM transactions WHERE user_id = ${userId}
+      `;
+
+    const incomeResult = await sql`
+        SELECT COALESCE(SUM(amount), 0) as income FROM transactions WHERE user_id = ${userId} AND amount > 0
+      `;
+
+    const expenseResult = await sql`
+        SELECT COALESCE(SUM(amount), 0) as expense FROM transactions WHERE user_id = ${userId} AND amount < 0
+      `;
+
+    res.status(200).json({
+      balance: balanceResult[0].balance,
+      income: incomeResult[0].income,
+      expense: expenseResult[0].expense,
+    });
+  } catch (error) {
+    console.error("Error fetching transaction summary:", error);
+    res.status(500).json({ error: "Internal server error" });
   }
 });
 
