@@ -14,6 +14,41 @@ app.get("/", (req, res) => {
   res.send("Hello, sunil its working!");
 });
 
+app.get("/api/transactions/:userId", async (req, res) => {
+  try {
+    const { userId } = req.params;
+    // console.log(user_id);
+
+    const transactions = await sql`
+    SELECT * FROM transactions Where user_id = ${userId} ORDER BY created_at DESC`;
+    res.status(200).json(transactions);
+  } catch (error) {
+    console.log("Error fetching transactions:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+app.delete("/api/transactions/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await sql`
+      DELETE FROM transactions WHERE id = ${id} RETURNING *
+    `;
+    if (result.length === 0) {
+      return res.status(404).json({ error: "Transaction not found" });
+    }
+    res
+      .status(200)
+      .json({
+        message: "Transaction deleted successfully",
+        transaction: result[0],
+      });
+  } catch (error) {
+    console.error("Error deleting transaction:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 app.post("/api/transactions", async (req, res) => {
   try {
     const { title, amount, category, user_id } = req.body; // Use req.body instead of req.query
@@ -34,7 +69,7 @@ app.post("/api/transactions", async (req, res) => {
   }
 });
 
-console.log("my port:", process.env.PORT);
+//console.log("my port:", process.env.PORT);
 
 async function initDB() {
   try {
