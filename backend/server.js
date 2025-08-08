@@ -1,11 +1,14 @@
 import express from "express";
 import dotenv from "dotenv";
 import { sql } from "./config/db.js";
+import rateLimiter from "./middleware/rateLimmiter.js";
 
 dotenv.config();
 const app = express();
 
 //built in middle ware
+app.use(rateLimiter);
+
 app.use(express.json());
 
 const PORT = process.env.PORT || 5001;
